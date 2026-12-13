@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080B08">
+<title>CODEFC — Assistant Admin Portal</title>
+<style>
+:root{--bg:#080B08;--panel:#111811;--green:#39ff14;--muted:#9aa69a;--line:#263326;--red:#ff5757}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f3fff1;font-family:Arial,sans-serif;padding:22px 14px 50px}
+main{max-width:850px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.brand{font-weight:900;letter-spacing:1px;color:var(--green);font-size:22px}.tag{font-size:12px;color:var(--muted);margin-top:5px}
+button,a.btn{border:1px solid var(--line);background:#172117;color:#efffee;padding:12px 16px;border-radius:10px;font-weight:700;text-decoration:none;cursor:pointer}
+button.primary{background:var(--green);color:#061004;border-color:var(--green)}button:disabled{opacity:.55;cursor:wait}
+h1{font-size:25px;margin:12px 0 8px}p{color:var(--muted);line-height:1.5}
+.notice{border:1px solid var(--line);background:var(--panel);padding:15px;border-radius:13px;margin:18px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:22px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:left;min-height:112px}
+.card strong{display:block;color:var(--green);font-size:16px;margin-bottom:8px}.card span{color:var(--muted);font-size:13px}
+.panel{display:none;background:var(--panel);border:1px solid var(--line);padding:18px;border-radius:14px;margin-top:16px}
+.panel h2{margin-top:0;font-size:20px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.group{display:flex;flex-direction:column;gap:7px}.group.full{grid-column:1/-1}label{font-size:13px;color:#cbd8c9}
+input,select{width:100%;background:#080e08;color:white;border:1px solid #344434;border-radius:9px;padding:13px;font-size:15px;min-width:0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.message{margin-top:14px;font-size:14px;line-height:1.5}.success{color:var(--green)}.error{color:var(--red)}
+#locked{display:none;text-align:center;padding:40px 18px;border:1px solid var(--line);border-radius:15px;background:var(--panel)}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.group.full{grid-column:auto}body{padding-left:12px;padding-right:12px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div><div class="brand">CODEFC</div><div class="tag">ASSISTANT ADMIN PORTAL</div></div>
+    <button id="signOutBtn" type="button">Sign out</button>
+  </header>
+
+  <section id="loading" class="notice">Checking your CODEFC account and assistant access…</section>
+  <section id="locked">
+    <h1>Access unavailable</h1>
+    <p id="lockedMessage">This account does not currently have active Assistant Admin permission.</p>
+    <a class="btn" href="dashboard.html">Return to Dashboard</a>
+  </section>
+
+  <section id="workspace" style="display:none">
+    <h1>Publishing Workspace</h1>
+    <p>Publish booking codes for CODEFC. Your activity is recorded under your assistant account.</p>
+    <div class="notice">You can publish Free, Individual Paid and VIP codes. Founder settings, payment approvals, users, adverts and existing-code management are not available in this portal.</div>
+
+    <div class="cards">
+      <button class="card" type="button" data-open="freePanel"><strong>FREE CODES</strong><span>Publish a free code for all users.</span></button>
+      <button class="card" type="button" data-open="paidPanel"><strong>INDIVIDUAL PAID</strong><span>Publish a code customers unlock for ₦500.</span></button>
+      <button class="card" type="button" data-open="vipPanel"><strong>VIP CODES</strong><span>Publish a code for active VIP members.</span></button>
+    </div>
+
+    <section class="panel" id="freePanel">
+      <h2>Publish Free Code</h2>
+      <form id="freeForm" data-kind="free">
+        <div class="grid">
+          <div class="group"><label for="freePlatform">Betting Platform</label><select id="freePlatform" required><option value="">Select platform</option><option>SportyBet</option><option>1xBet</option></select></div>
+          <div class="group"><label for="freeOdds">Betting Odds</label><input id="freeOdds" type="number" min="0.01" step="0.01" required></div>
+          <div class="group"><label for="freeMatchTitle">Match Title</label><input id="freeMatchTitle" required></div>
+          <div class="group"><label for="freeCompetition">Competition</label><input id="freeCompetition" required></div>
+          <div class="group full"><label for="freeBookingCode">Booking Code</label><input id="freeBookingCode" required></div>
+          <div class="group"><label for="freeMatchStart">Match Start Date &amp; Time</label><input id="freeMatchStart" type="datetime-local" required></div>
+          <div class="group"><label for="freeExpiry">Code Expiry Date &amp; Time</label><input id="freeExpiry" type="datetime-local" required></div>
+        </div>
+        <div class="actions"><button class="primary" type="submit">Publish FREE Code</button><button type="button" data-close>Close</button></div>
+        <div class="message" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <section class="panel" id="paidPanel">
+      <h2>Publish Individual Paid Code</h2>
+      <p>Customer unlock price: ₦500. Previous Individual Paid codes remain available until expiry.</p>
+      <form id="paidForm" data-kind="individual">
+        <div class="grid">
+          <div class="group"><label for="paidPlatform">Betting Platform</label><select id="paidPlatform" required><option value="">Select platform</option><option>SportyBet</option><option>1xBet</option></select></div>
+          <div class="group"><label for="paidOdds">Betting Odds</label><input id="paidOdds" type="number" min="0.01" step="0.01" required></div>
+          <div class="group"><label for="paidMatchTitle">Match Title</label><input id="paidMatchTitle" required></div>
+          <div class="group"><label for="paidCompetition">Competition</label><input id="paidCompetition" required></div>
+          <div class="group full"><label for="paidBookingCode">Booking Code</label><input id="paidBookingCode" required></div>
+          <div class="group"><label for="paidMatchStart">Match Start Date &amp; Time</label><input id="paidMatchStart" type="datetime-local" required></div>
+          <div class="group"><label for="paidExpiry">Code Expiry Date &amp; Time</label><input id="paidExpiry" type="datetime-local" required></div>
+        </div>
+        <div class="actions"><button class="primary" type="submit">Publish Individual Paid Code</button><button type="button" data-close>Close</button></div>
+        <div class="message" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <section class="panel" id="vipPanel">
+      <h2>Publish VIP Code</h2>
+      <form id="vipForm" data-kind="vip">
+        <div class="grid">
+          <div class="group"><label for="vipPlatform">Betting Platform</label><select id="vipPlatform" required><option value="">Select platform</option><option>SportyBet</option><option>1xBet</option></select></div>
+          <div class="group"><label for="vipOdds">Betting Odds</label><input id="vipOdds" type="number" min="0.01" step="0.01" required></div>
+          <div class="group"><label for="vipMatchTitle">Match Title</label><input id="vipMatchTitle" required></div>
+          <div class="group"><label for="vipCompetition">Competition</label><input id="vipCompetition" required></div>
+          <div class="group full"><label for="vipBookingCode">Booking Code</label><input id="vipBookingCode" required></div>
+          <div class="group"><label for="vipMatchStart">Match Start Date &amp; Time</label><input id="vipMatchStart" type="datetime-local" required></div>
+          <div class="group"><label for="vipExpiry">Code Expiry Date &amp; Time</label><input id="vipExpiry" type="datetime-local" required></div>
+        </div>
+        <div class="actions"><button class="primary" type="submit">Publish VIP Code</button><button type="button" data-close>Close</button></div>
+        <div class="message" aria-live="polite"></div>
+      </form>
+    </section>
+  </section>
+</main>
+<script src="supabase.js"></script>
+<script>
+const db = window.CODEFC_DB;
+const $ = id => document.getElementById(id);
+
+function showLocked(message, redirectLogin=false) {
+  $("loading").style.display = "none";
+  $("workspace").style.display = "none";
+  $("locked").style.display = "block";
+  $("lockedMessage").textContent = message;
+  if (redirectLogin) {
+    const link = document.createElement("a");
+    link.href = "login.html";
+    link.className = "btn";
+    link.textContent = "Go to Login";
+    $("locked").appendChild(link);
+  }
+}
+
+async function checkAssistantAccess() {
+  if (!db) return showLocked("Database connection is unavailable. Please return later.");
+  const {data: sessionData, error: sessionError} = await db.auth.getSession();
+  if (sessionError || !sessionData?.session) {
+    return showLocked("Please sign in to your normal CODEFC account first.", true);
+  }
+  const {data, error} = await db.rpc("is_active_assistant");
+  if (error || data !== true) {
+    return showLocked("This account does not currently have active Assistant Admin permission.");
+  }
+  $("loading").style.display = "none";
+  $("workspace").style.display = "block";
+}
+
+$("signOutBtn").addEventListener("click", async () => {
+  if (db) await db.auth.signOut();
+  location.href = "login.html";
+});
+
+document.querySelectorAll("[data-open]").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".panel").forEach(panel => panel.style.display = "none");
+    $(button.dataset.open).style.display = "block";
+    $(button.dataset.open).scrollIntoView({behavior:"smooth", block:"start"});
+  });
+});
+document.querySelectorAll("[data-close]").forEach(button => {
+  button.addEventListener("click", () => button.closest(".panel").style.display = "none");
+});
+
+const rpcByKind = {
+  free: "assistant_publish_free_code",
+  individual: "assistant_publish_individual_code",
+  vip: "assistant_publish_vip_code"
+};
+
+["free","paid","vip"].forEach(prefix => {
+  const form = $(prefix + "Form");
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const message = form.querySelector(".message");
+    const submit = form.querySelector('button[type="submit"]');
+    const kind = form.dataset.kind;
+    const value = id => $(prefix + id).value.trim();
+    const matchStart = new Date(value("MatchStart"));
+    const expiry = new Date(value("Expiry"));
+    const odds = Number(value("Odds"));
+    if (!Number.isFinite(odds) || odds <= 0 || !Number.isFinite(matchStart.getTime()) ||
+        !Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now() ||
+        expiry.getTime() <= matchStart.getTime()) {
+      message.className = "message error";
+      message.textContent = "Check the odds, match start and future expiry date/time.";
+      return;
+    }
+    submit.disabled = true;
+    submit.textContent = "Publishing…";
+    message.className = "message";
+    message.textContent = "Submitting code for secure publication…";
+    try {
+      const {data, error} = await db.rpc(rpcByKind[kind], {
+        p_platform: value("Platform"),
+        p_match_title: value("MatchTitle"),
+        p_competition: value("Competition"),
+        p_odds: odds,
+        p_booking_code: value("BookingCode"),
+        p_match_starts_at: matchStart.toISOString(),
+        p_expires_at: expiry.toISOString()
+      });
+      if (error) throw error;
+      if (!data) throw new Error("The database did not return a code ID.");
+      form.reset();
+      message.className = "message success";
+      message.textContent = "Code published successfully. Your assistant account is recorded as the publisher.";
+    } catch (error) {
+      message.className = "message error";
+      message.textContent = error.message || "Unable to publish this code.";
+    } finally {
+      submit.disabled = false;
+      submit.textContent = kind === "free" ? "Publish FREE Code" :
+        kind === "individual" ? "Publish Individual Paid Code" : "Publish VIP Code";
+    }
+  });
+});
+
+checkAssistantAccess();
+</script>
+</body>
+</html>
