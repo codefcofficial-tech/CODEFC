@@ -458,6 +458,17 @@ footer {
   </div>
 </section>
 
+
+<section class="card" id="assistantAdminEntry" hidden style="margin:0 0 20px;border:1px solid #39ff14;background:linear-gradient(135deg,#101b10,#0b110b)">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div>
+      <strong style="color:#39ff14">Assistant Admin Portal</strong>
+      <p class="muted" style="margin-top:6px">Your account has Assistant Admin access. Open your separate assistant workspace.</p>
+    </div>
+    <a href="assistant-portal.html" style="display:inline-block;background:#39ff14;color:#071007;text-decoration:none;font-weight:800;padding:11px 15px;border-radius:8px">Open Portal</a>
+  </div>
+</section>
+
 <section class="stats">
 
   <div class="card">
@@ -737,6 +748,18 @@ async function loadDashboard() {
     }
 
     currentUser = session.user;
+
+    // Assistant access is shown only when Supabase confirms an active assignment.
+    const assistantEntry = $("assistantAdminEntry");
+    try {
+      const { data: assistantActive, error: assistantError } =
+        await db.rpc("is_active_assistant");
+      if (assistantError) throw assistantError;
+      assistantEntry.hidden = assistantActive !== true;
+    } catch (assistantCheckError) {
+      console.error("Assistant access check failed:", assistantCheckError);
+      assistantEntry.hidden = true;
+    }
 
     setText("profileEmail", session.user.email || "Not available");
 
