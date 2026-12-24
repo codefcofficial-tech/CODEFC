@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080B08">
+  <title>VIP Room — CODEFC</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .page{max-width:900px;margin:0 auto;padding:26px 16px 60px}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:28px}
+    .logo{font-size:25px;font-weight:800;color:#fff;text-decoration:none}.logo span{color:#39ff14}
+    .top nav{display:flex;gap:16px;flex-wrap:wrap}.top nav a{color:#c8d0c8;text-decoration:none;font-size:14px}
+    .panel{background:#101510;border:1px solid #263126;border-radius:18px;padding:24px}
+    .heading{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    .room-logo{width:76px;height:76px;flex:0 0 76px;border-radius:16px;background:#1c291c;color:#39ff14;display:grid;place-items:center;font-size:28px;font-weight:900;overflow:hidden}
+    .room-logo img{width:100%;height:100%;object-fit:cover}
+    h1{font-size:clamp(25px,5vw,36px);margin:0 0 7px;overflow-wrap:anywhere}
+    .muted{color:#a5afa5;line-height:1.7}
+    .price{font-size:23px;font-weight:900;color:#39ff14;margin:22px 0}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+    .btn{display:inline-block;padding:12px 17px;border-radius:9px;background:#39ff14;color:#080B08;font-weight:800;text-decoration:none;border:0}
+    .btn.secondary{background:transparent;color:#39ff14;border:1px solid #39ff14}
+    .btn.disabled{opacity:.55;cursor:not-allowed}
+    .contact{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+    .contact a{color:#39ff14;text-decoration:none;border:1px solid #304130;padding:10px 13px;border-radius:9px}
+    .message{padding:26px 5px;color:#a5afa5;line-height:1.6}
+    .error{color:#ff9b9b}
+    .fine{font-size:12px;color:#7f8b7f;margin-top:25px;border-top:1px solid #263126;padding-top:17px}
+    @media(max-width:520px){.panel{padding:18px}.heading{align-items:flex-start}.room-logo{width:62px;height:62px;flex-basis:62px}}
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="top">
+      <a href="index.html" class="logo">CODE<span>FC</span>.</a>
+      <nav><a href="vip-rooms.html">All VIP Rooms</a><a href="dashboard.html">My Account</a></nav>
+    </header>
+    <section id="roomContent" class="panel" aria-live="polite">
+      <p class="message">Loading VIP Room...</p>
+    </section>
+    <p class="fine">This is an independent room managed by its owner. CODEFC platform VIP membership is separate. Room codes and subscriber information are not displayed on this public page.</p>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script>
+    const db = window.CODEFC_DB;
+    const root = document.getElementById("roomContent");
+    const slug = new URLSearchParams(window.location.search).get("slug");
+
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      })[c]);
+    }
+    function price(value) {
+      const amount = Number(value || 0);
+      return amount === 0 ? "Free room" : "₦" + amount.toLocaleString("en-NG") + " subscription";
+    }
+    function safeExternal(url) {
+      try {
+        const parsed = new URL(url);
+        return ["https:", "http:"].includes(parsed.protocol) ? parsed.href : "";
+      } catch (_) { return ""; }
+    }
+    async function loadRoom() {
+      if (!slug) {
+        root.innerHTML = '<p class="message error">This room link is incomplete. Return to the VIP Rooms directory.</p><a class="btn secondary" href="vip-rooms.html">Browse VIP Rooms</a>';
+        return;
+      }
+      if (!db) {
+        root.innerHTML = '<p class="message error">Could not connect to CODEFC. Please refresh the page.</p>';
+        return;
+      }
+      const { data: room, error } = await db
+        .from("codefc_vip_rooms")
+        .select("room_name, room_slug, description, logo_url, subscription_price_ngn, whatsapp_link, telegram_link, created_at")
+        .eq("room_slug", slug)
+        .eq("status", "active")
+        .maybeSingle();
+
+      if (error || !room) {
+        root.innerHTML = '<p class="message error">This VIP Room could not be found, or it is not currently available.</p><a class="btn secondary" href="vip-rooms.html">Browse VIP Rooms</a>';
+        return;
+      }
+
+      const initial = esc((room.room_name || "V").trim().charAt(0).toUpperCase());
+      const logoUrl = safeExternal(room.logo_url);
+      const logo = logoUrl
+        ? `<img src="${esc(logoUrl)}" alt="${esc(room.room_name)} logo" onerror="this.parentElement.textContent='${initial}'">`
+        : initial;
+      const whatsapp = safeExternal(room.whatsapp_link);
+      const telegram = safeExternal(room.telegram_link);
+      const created = room.created_at
+        ? new Date(room.created_at).toLocaleDateString("en-NG", {month:"long", year:"numeric"})
+        : "";
+
+      root.innerHTML = `
+        <div class="heading">
+          <div class="room-logo">${logo}</div>
+          <div><h1>${esc(room.room_name || "VIP Room")}</h1><div class="muted">CODEFC VIP Room${created ? " · Since " + esc(created) : ""}</div></div>
+        </div>
+        <p class="muted">${esc(room.description || "No room description has been added yet.")}</p>
+        <div class="price">${price(room.subscription_price_ngn)}</div>
+        <p class="muted">Subscription checkout is being prepared. You can view this room now, but payment and access are not enabled yet.</p>
+        <div class="actions">
+          <button class="btn disabled" type="button" disabled>Subscribe — Coming Soon</button>
+          <a class="btn secondary" href="vip-rooms.html">Back to VIP Rooms</a>
+        </div>
+        ${(whatsapp || telegram) ? `<div class="contact"><strong class="muted">Room links:</strong>${whatsapp ? `<a href="${esc(whatsapp)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ""}${telegram ? `<a href="${esc(telegram)}" target="_blank" rel="noopener noreferrer">Telegram</a>` : ""}</div>` : ""}
+      `;
+    }
+    loadRoom();
+  </script>
+</body>
+</html>
