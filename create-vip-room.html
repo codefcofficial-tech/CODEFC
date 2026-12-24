@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080B08">
+  <title>Create a VIP Room — CODEFC</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .room-page{min-height:100vh;padding:28px 16px 60px;max-width:760px;margin:auto}
+    .room-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:28px}
+    .room-back{color:#39ff14;text-decoration:none;font-size:13px}
+    .room-card{background:#101510;border:1px solid #263126;border-radius:18px;padding:clamp(22px,5vw,38px)}
+    .room-card h1{font-size:clamp(27px,6vw,36px);margin:16px 0 8px}
+    .room-intro{color:#a5afa5;line-height:1.7;margin-bottom:25px}
+    .room-form{display:grid;gap:17px}
+    .room-form label{display:block;font-size:13px;font-weight:700;margin-bottom:8px}
+    .room-form input,.room-form textarea{width:100%;box-sizing:border-box;background:#080b08;border:1px solid #303b30;border-radius:9px;padding:14px;color:#fff;font:inherit;outline:none}
+    .room-form textarea{min-height:110px;resize:vertical}
+    .room-form input:focus,.room-form textarea:focus{border-color:#39ff14}
+    .room-help{display:block;color:#929b92;font-size:11px;line-height:1.5;margin-top:6px}
+    .room-price-wrap{position:relative}
+    .room-price-wrap span{position:absolute;left:14px;top:14px;color:#39ff14;font-weight:700}
+    .room-price-wrap input{padding-left:38px}
+    .room-submit{border:0;border-radius:9px;background:#39ff14;color:#080b08;font-weight:800;padding:15px;cursor:pointer;margin-top:5px}
+    .room-submit:disabled{opacity:.55;cursor:wait}
+    .room-message{font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+    .room-message.error{color:#ff9292}.room-message.success{color:#39ff14}
+    .auth-panel{background:#101510;border:1px solid #263126;border-radius:18px;padding:28px;text-align:center}
+    .auth-actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:20px}
+    .auth-actions a{display:inline-block;text-decoration:none;padding:13px 20px;border-radius:8px;font-weight:800}
+    .auth-primary{background:#39ff14;color:#080b08}.auth-secondary{border:1px solid #39ff14;color:#39ff14}
+    .room-note{border-left:3px solid #39ff14;padding:12px 14px;background:#0b120b;color:#a5afa5;font-size:12px;line-height:1.6;margin:20px 0}
+  </style>
+</head>
+<body>
+  <main class="room-page">
+    <div class="room-top">
+      <a href="index.html" class="logo">CODE<span>FC</span><i>.</i></a>
+      <a href="index.html" class="room-back">← Back to CODEFC</a>
+    </div>
+
+    <section id="authPanel" class="auth-panel" hidden>
+      <span class="eyebrow">ROOM OWNER ACCESS</span>
+      <h1>Sign in to create your VIP Room</h1>
+      <p class="room-intro">Creating and managing a VIP Room requires a normal CODEFC account. Subscribers will be able to join rooms separately, without creating a CODEFC account.</p>
+      <div class="auth-actions">
+        <a class="auth-primary" href="signup.html">Create Account</a>
+        <a class="auth-secondary" href="login.html">Sign In</a>
+      </div>
+      <p class="room-help">After signing in or creating your account, return to this page to continue.</p>
+    </section>
+
+    <section id="roomFormPanel" class="room-card" hidden>
+      <span class="eyebrow">CODEFC MARKETPLACE</span>
+      <h1>Create your <span style="color:#39ff14">VIP Room</span></h1>
+      <p class="room-intro">Set up your own room, choose what subscribers pay, and build your community. Your room will have its own subscribers and VIP codes, separate from CODEFC's platform-wide VIP membership.</p>
+
+      <div class="room-note">
+        Creating a room does not automatically activate publishing privileges. The room-owner publishing fee and approval controls will be managed separately by CODEFC.
+      </div>
+
+      <form id="createRoomForm" class="room-form">
+        <div>
+          <label for="roomName">Room name *</label>
+          <input id="roomName" name="roomName" type="text" minlength="3" maxlength="60" placeholder="e.g. Pro Tips Arena" required>
+        </div>
+        <div>
+          <label for="roomDescription">Room description *</label>
+          <textarea id="roomDescription" name="roomDescription" minlength="10" maxlength="500" placeholder="Tell subscribers what your room offers..." required></textarea>
+          <small class="room-help">10–500 characters.</small>
+        </div>
+        <div>
+          <label for="roomPrice">Subscription price (₦) *</label>
+          <div class="room-price-wrap">
+            <span>₦</span>
+            <input id="roomPrice" name="roomPrice" type="number" min="0" max="1000000" step="1" value="5000" required>
+          </div>
+          <small class="room-help">Enter the amount subscribers pay for access. You can set ₦0 for a free room.</small>
+        </div>
+        <div>
+          <label for="whatsappLink">WhatsApp invite link (optional)</label>
+          <input id="whatsappLink" name="whatsappLink" type="url" placeholder="https://chat.whatsapp.com/...">
+        </div>
+        <div>
+          <label for="telegramLink">Telegram invite link (optional)</label>
+          <input id="telegramLink" name="telegramLink" type="url" placeholder="https://t.me/...">
+        </div>
+        <button id="createRoomButton" class="room-submit" type="submit">Create VIP Room</button>
+        <p id="roomMessage" class="room-message" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script>
+    const db = window.CODEFC_DB;
+    const authPanel = document.getElementById("authPanel");
+    const roomFormPanel = document.getElementById("roomFormPanel");
+    const form = document.getElementById("createRoomForm");
+    const message = document.getElementById("roomMessage");
+    const submitButton = document.getElementById("createRoomButton");
+
+    async function initializePage() {
+      if (!db) {
+        authPanel.hidden = false;
+        authPanel.innerHTML = "<h1>Unable to connect</h1><p class='room-intro'>CODEFC could not connect to Supabase. Please refresh and try again.</p>";
+        return;
+      }
+      const { data, error } = await db.auth.getSession();
+      if (error) {
+        authPanel.hidden = false;
+        authPanel.innerHTML = "<h1>Unable to check your account</h1><p class='room-intro'>Please refresh the page or sign in again.</p>";
+        return;
+      }
+      if (!data.session) {
+        authPanel.hidden = false;
+        return;
+      }
+      roomFormPanel.hidden = false;
+    }
+
+    function validOptionalUrl(value, label) {
+      if (!value) return null;
+      let url;
+      try { url = new URL(value); } catch { throw new Error(label + " must be a valid link."); }
+      if (url.protocol !== "https:") throw new Error(label + " must begin with https://");
+      return url.toString();
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      message.className = "room-message";
+      message.textContent = "";
+
+      const roomName = document.getElementById("roomName").value.trim();
+      const description = document.getElementById("roomDescription").value.trim();
+      const price = Number(document.getElementById("roomPrice").value);
+
+      if (roomName.length < 3 || roomName.length > 60) {
+        message.classList.add("error");
+        message.textContent = "Room name must be between 3 and 60 characters.";
+        return;
+      }
+      if (description.length < 10 || description.length > 500) {
+        message.classList.add("error");
+        message.textContent = "Description must be between 10 and 500 characters.";
+        return;
+      }
+      if (!Number.isInteger(price) || price < 0 || price > 1000000) {
+        message.classList.add("error");
+        message.textContent = "Enter a valid whole-number price between ₦0 and ₦1,000,000.";
+        return;
+      }
+
+      let whatsappLink, telegramLink;
+      try {
+        whatsappLink = validOptionalUrl(document.getElementById("whatsappLink").value.trim(), "WhatsApp link");
+        telegramLink = validOptionalUrl(document.getElementById("telegramLink").value.trim(), "Telegram link");
+      } catch (err) {
+        message.classList.add("error");
+        message.textContent = err.message;
+        return;
+      }
+
+      submitButton.disabled = true;
+      submitButton.textContent = "Creating your room...";
+      try {
+        const { data, error } = await db.rpc("codefc_create_vip_room", {
+          p_room_name: roomName,
+          p_description: description,
+          p_subscription_price_ngn: price,
+          p_whatsapp_link: whatsappLink,
+          p_telegram_link: telegramLink
+        });
+        if (error) throw error;
+
+        const roomId = typeof data === "string" ? data : data?.id;
+        message.classList.add("success");
+        message.textContent = "Your VIP Room has been created successfully. Room ID: " + (roomId || "created") + ". The room directory and owner dashboard will be connected in the next stage.";
+        form.reset();
+        document.getElementById("roomPrice").value = "5000";
+      } catch (err) {
+        message.classList.add("error");
+        message.textContent = err.message || "We could not create your room. Please try again.";
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Create VIP Room";
+      }
+    });
+
+    initializePage();
+  </script>
+</body>
+</html>
