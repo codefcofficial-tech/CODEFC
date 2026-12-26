@@ -169,7 +169,14 @@ label{font-size:12px;color:#bdc6bd}
     <h2>Prepare VIP Code</h2>
     <p>Prepare a code privately and choose when CODEFC should release it.</p>
 
-    <form id="codeForm">
+    <button id="openCodeForm" type="button"
+onclick="toggleCodeForm()" style="width:100%">
++ Prepare New VIP Code
+</button>
+
+<div id="codeFormWrapper" class="hidden">
+
+<form id="codeForm">
       <label>Betting Platform</label>
       <select id="platform" required>
         <option value="SportyBet">SportyBet</option>
@@ -200,20 +207,27 @@ label{font-size:12px;color:#bdc6bd}
       </div>
 
       <label>Code Expiry Date & Time</label>
-      <input id="expiresAt" type="datetime-local" required>
+<input id="expiresAt" type="datetime-local" required>
 
-      <button id="scheduleButton" type="submit" style="width:100%">
-        Schedule VIP Code
-      </button>
-    </form>
-  </section>
+<button id="scheduleButton" type="submit" style="width:100%">
+  Schedule VIP Code
+</button>
 
-  <section class="panel">
-    <h2>Scheduled Codes</h2>
-    <div id="scheduledCodes">
-      <div class="empty">Loading scheduled codes...</div>
-    </div>
-  </section>
+<button type="button" class="secondary"
+onclick="closeCodeForm()" style="width:100%;margin-top:10px">
+  Close Form
+</button>
+
+</form>
+</div>
+</section>
+
+<section class="panel">
+  <h2>Scheduled Codes</h2>
+  <div id="scheduledCodes">
+    <div class="empty">Loading scheduled codes...</div>
+  </div>
+</section>
 
   <section class="panel">
     <h2>My Subscribers</h2>
@@ -270,7 +284,19 @@ function roomAvatar(room) {
 
   return `<div class="avatar">${escapeHTML((room.room_name || 'V').slice(0,1).toUpperCase())}</div>`;
 }
+function toggleCodeForm() {
+  $('codeFormWrapper').classList.toggle('hidden');
 
+  $('openCodeForm').classList.toggle(
+    'hidden',
+    !$('codeFormWrapper').classList.contains('hidden')
+  );
+}
+
+function closeCodeForm() {
+  $('codeFormWrapper').classList.add('hidden');
+  $('openCodeForm').classList.remove('hidden');
+}
 async function initialise() {
   if (!db) {
     notify('CODEFC database connection was not found. Check supabase.js.', true);
