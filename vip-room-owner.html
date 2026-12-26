@@ -111,6 +111,34 @@ label{font-size:12px;color:#bdc6bd}
   .metric strong{font-size:18px}
   .room-option{padding:10px}
 }
+  .section-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+
+#allScheduledCodesModal{
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  background:rgba(0,0,0,.88);
+  padding:16px;
+  overflow-y:auto;
+}
+
+#allScheduledCodesModal .panel{
+  max-width:650px;
+  margin:30px auto;
+  max-height:85vh;
+  overflow-y:auto;
+}
+
+#allScheduledCodesList{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
 </style>
 </head>
 
@@ -223,11 +251,34 @@ onclick="closeCodeForm()" style="width:100%;margin-top:10px">
 </section>
 
 <section class="panel">
-  <h2>Scheduled Codes</h2>
+  <div class="section-heading">
+    <h2>Scheduled Codes</h2>
+    <button type="button" class="secondary"
+    onclick="viewAllScheduledCodes()">
+      All
+    </button>
+  </div>
+
   <div id="scheduledCodes">
     <div class="empty">Loading scheduled codes...</div>
   </div>
 </section>
+
+<div id="allScheduledCodesModal" class="hidden">
+  <section class="panel">
+    <div class="section-heading">
+      <h2>All Scheduled Codes</h2>
+      <button type="button" class="secondary"
+      onclick="closeAllScheduledCodes()">
+        Close
+      </button>
+    </div>
+
+    <div id="allScheduledCodesList">
+      <div class="empty">Loading...</div>
+    </div>
+  </section>
+</div>
 
   <section class="panel">
     <h2>My Subscribers</h2>
@@ -525,29 +576,58 @@ async function loadScheduledCodes() {
     $('scheduledCodes').innerHTML =
       '<div class="empty">Could not load scheduled codes: ' +
       escapeHTML(error.message) + '</div>';
+
+    $('allScheduledCodesList').innerHTML =
+      '<div class="empty">Could not load scheduled codes.</div>';
     return;
   }
 
   if (!data?.length) {
     $('scheduledCodes').innerHTML =
       '<div class="empty">No scheduled codes yet.</div>';
+
+    $('allScheduledCodesList').innerHTML =
+      '<div class="empty">No scheduled codes yet.</div>';
     return;
   }
 
-  $('scheduledCodes').innerHTML = data.map(code => `
+  // Show only the next scheduled code on the main page.
+  const code = data[0];
+
+  $('scheduledCodes').innerHTML = `
+    <div class="item">
+      <strong>${escapeHTML(code.match_title)}</strong>
+      <p>${escapeHTML(code.competition)} · ${escapeHTML(code.platform)}</p>
+      <small>Release: ${new Date(code.release_at).toLocaleString()}</small>
+    </div>
+  `;
+
+  // Show every scheduled code in the All view.
+  $('allScheduledCodesList').innerHTML = data.map(code => `
     <div class="item">
       <strong>${escapeHTML(code.match_title)}</strong>
       <p>${escapeHTML(code.competition)} · ${escapeHTML(code.platform)}</p>
       <small>Odds: ${escapeHTML(code.odds)}</small><br>
       <small>Release: ${new Date(code.release_at).toLocaleString()}</small><br>
       <small>Expires: ${new Date(code.expires_at).toLocaleString()}</small>
+
       <div class="actions">
-        <button class="danger" onclick="cancelCode('${code.id}')">
-          Cancel Scheduled Code
+        <button class="danger"
+        onclick="cancelCode('${code.id}')">
+          Delete Scheduled Code
         </button>
       </div>
     </div>
   `).join('');
+}
+
+function viewAllScheduledCodes() {
+  $('allScheduledCodesModal').classList.remove('hidden');
+  loadScheduledCodes();
+}
+
+function closeAllScheduledCodes() {
+  $('allScheduledCodesModal').classList.add('hidden');
 }
 
 async function cancelCode(codeId) {
