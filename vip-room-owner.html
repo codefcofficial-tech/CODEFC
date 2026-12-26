@@ -1,0 +1,593 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIP Room Control Centre | CODEFC</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+
+<style>
+:root {
+  --bg:#080B08;
+  --panel:#111711;
+  --green:#39FF14;
+  --text:#F4F7F4;
+  --muted:#929B92;
+  --yellow:#FFD43B;
+  --red:#FF4545;
+  --border:#263126;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:Arial,sans-serif;padding:18px;
+}
+.container{max-width:900px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:21px;margin:10px 0}
+h2{font-size:17px;margin:0 0 14px}
+h3{font-size:15px;margin:0}
+p{color:var(--muted);font-size:13px;line-height:1.5}
+button,a.btn{
+  border:0;border-radius:8px;padding:12px 14px;
+  background:var(--green);color:#061006;font-weight:bold;
+  cursor:pointer;text-decoration:none;font-size:13px;
+}
+button.secondary,.btn.secondary{
+  background:#202920;color:white;border:1px solid var(--border)
+}
+button.danger{background:#481919;color:#ff7777;border:1px solid #813333}
+button:disabled{opacity:.5;cursor:not-allowed}
+.panel{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:13px;padding:16px;margin-top:16px;
+}
+.room-list{display:flex;flex-direction:column;gap:9px}
+.room-option{
+  display:flex;align-items:center;gap:12px;
+  border:1px solid var(--border);border-radius:10px;
+  padding:12px;cursor:pointer;background:#0b100b;
+}
+.room-option.selected{border-color:var(--green)}
+.avatar{
+  width:48px;height:48px;min-width:48px;border-radius:50%;
+  object-fit:cover;background:#243024;display:flex;
+  align-items:center;justify-content:center;font-weight:bold;
+  color:var(--green);overflow:hidden;
+}
+.room-info{flex:1;min-width:0}
+.room-info strong{font-size:14px;display:block;overflow-wrap:anywhere}
+.room-info small{color:var(--muted);font-size:12px}
+.status{
+  display:inline-block;font-size:10px;font-weight:bold;
+  padding:5px 8px;border-radius:20px;margin-right:5px;
+}
+.active{background:#123b17;color:var(--green)}
+.warned{background:#493b0b;color:var(--yellow)}
+.suspended{background:#4b1717;color:#ff6868}
+.closed{background:#292929;color:#aaa}
+.metrics{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:9px;margin-top:14px;
+}
+.metric{
+  background:#0b100b;border:1px solid var(--border);
+  padding:13px 8px;border-radius:9px;text-align:center;
+}
+.metric strong{display:block;font-size:21px;color:var(--green)}
+.metric span{font-size:11px;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.actions button,.actions a{flex:1;text-align:center;min-width:125px}
+input,textarea,select{
+  width:100%;padding:12px;margin:6px 0 13px;
+  border-radius:8px;border:1px solid var(--border);
+  background:#080d08;color:white;font-size:14px;
+}
+textarea{min-height:85px;resize:vertical}
+label{font-size:12px;color:#bdc6bd}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item{
+  padding:13px 0;border-bottom:1px solid var(--border);
+}
+.item:last-child{border:0}
+.item small{color:var(--muted)}
+.item strong{font-size:13px}
+.empty{color:var(--muted);font-size:13px;padding:15px 0}
+.hidden{display:none!important}
+.notice{
+  background:#172317;border:1px solid #344b34;
+  padding:12px;border-radius:8px;font-size:12px;color:#c5d5c5;
+  margin-top:12px;
+}
+.copy{background:#202920;color:white;padding:7px 10px}
+.top-actions{display:flex;gap:8px}
+.top-actions button{padding:9px 11px}
+@media(max-width:520px){
+  body{padding:12px}
+  .form-grid{grid-template-columns:1fr}
+  .metrics{gap:6px}
+  .metric strong{font-size:18px}
+  .room-option{padding:10px}
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <div>
+    <h1>VIP ROOM CONTROL CENTRE</h1>
+    <p>Manage your rooms, codes and subscribers.</p>
+  </div>
+  <div class="top-actions">
+    <button class="secondary" onclick="location.href='dashboard.html'">Dashboard</button>
+  </div>
+</header>
+
+<div id="message" class="notice">Checking your account...</div>
+
+<section class="panel">
+  <h2>My VIP Rooms</h2>
+  <div id="roomList" class="room-list">
+    <div class="empty">Loading your rooms...</div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="create-vip-room.html">+ Create VIP Room</a>
+  </div>
+</section>
+
+<div id="management" class="hidden">
+
+  <section class="panel">
+    <div id="roomHeading"></div>
+
+    <div class="metrics">
+      <div class="metric">
+        <strong id="subscriberCount">0</strong>
+        <span>SUBSCRIBERS</span>
+      </div>
+      <div class="metric">
+        <strong id="publishedCount">0</strong>
+        <span>PUBLISHED CODES</span>
+      </div>
+      <div class="metric">
+        <strong id="scheduledCount">0</strong>
+        <span>SCHEDULED CODES</span>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="secondary" onclick="editRoom()">Edit Room Profile</button>
+      <a id="publicRoomLink" class="btn" target="_blank">View Public Room</a>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Prepare VIP Code</h2>
+    <p>Prepare a code privately and choose when CODEFC should release it.</p>
+
+    <form id="codeForm">
+      <label>Betting Platform</label>
+      <select id="platform" required>
+        <option value="SportyBet">SportyBet</option>
+        <option value="1xBet">1xBet</option>
+      </select>
+
+      <label>Match Title</label>
+      <input id="matchTitle" placeholder="e.g. Team A vs Team B" required>
+
+      <label>Competition</label>
+      <input id="competition" placeholder="Competition name" required>
+
+      <label>Odds</label>
+      <input id="odds" type="number" min="0.01" step="0.01" placeholder="e.g. 2.50" required>
+
+      <label>Booking Code</label>
+      <input id="bookingCode" placeholder="Enter booking code" required>
+
+      <div class="form-grid">
+        <div>
+          <label>Match Start</label>
+          <input id="matchStart" type="datetime-local" required>
+        </div>
+        <div>
+          <label>Release Date & Time</label>
+          <input id="releaseAt" type="datetime-local" required>
+        </div>
+      </div>
+
+      <label>Code Expiry Date & Time</label>
+      <input id="expiresAt" type="datetime-local" required>
+
+      <button id="scheduleButton" type="submit" style="width:100%">
+        Schedule VIP Code
+      </button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <h2>Scheduled Codes</h2>
+    <div id="scheduledCodes">
+      <div class="empty">Loading scheduled codes...</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>My Subscribers</h2>
+    <p>Subscriber information for this room only.</p>
+    <div id="subscribers">
+      <div class="empty">Loading subscribers...</div>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<script>
+const db = window.CODEFC_DB;
+let currentUser = null;
+let rooms = [];
+let selectedRoom = null;
+
+const $ = id => document.getElementById(id);
+
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  }[char]));
+}
+
+function notify(message, error=false) {
+  $('message').textContent = message;
+  $('message').style.borderColor = error ? '#813333' : '#344b34';
+}
+
+function statusBadge(room) {
+  if (room.room_status === 'suspended') {
+    return '<span class="status suspended">SUSPENDED</span>';
+  }
+
+  if (room.room_status === 'closed') {
+    return '<span class="status closed">CLOSED</span>';
+  }
+
+  // WARNED will be connected after the room-list RPC
+  // is extended to return its warning information.
+  return '<span class="status active">ACTIVE</span>';
+}
+
+function roomAvatar(room) {
+  if (room.logo_url) {
+    return `<img class="avatar" src="${escapeHTML(room.logo_url)}" alt="Room logo">`;
+  }
+
+  return `<div class="avatar">${escapeHTML((room.room_name || 'V').slice(0,1).toUpperCase())}</div>`;
+}
+
+async function initialise() {
+  if (!db) {
+    notify('CODEFC database connection was not found. Check supabase.js.', true);
+    return;
+  }
+
+  const {data, error} = await db.auth.getUser();
+
+  if (error || !data.user) {
+    notify('Please sign in to manage your VIP Rooms.', true);
+    $('roomList').innerHTML =
+      '<div class="empty">Sign in to your CODEFC account, then return here.</div>';
+    return;
+  }
+
+  currentUser = data.user;
+  await loadRooms();
+}
+
+async function loadRooms() {
+  notify('Loading your VIP Rooms...');
+
+  const {data, error} = await db.rpc('codefc_my_vip_rooms');
+
+  if (error) {
+    notify('Could not load rooms: ' + error.message, true);
+    return;
+  }
+
+  rooms = data || [];
+  renderRoomList();
+
+  if (!rooms.length) {
+    notify('You have not created a VIP Room yet.');
+    $('management').classList.add('hidden');
+    return;
+  }
+
+  const requestedRoom = new URLSearchParams(location.search).get('room');
+
+  const roomToSelect =
+    rooms.find(r => r.room_id === requestedRoom) || rooms[0];
+
+  selectRoom(roomToSelect.room_id);
+}
+
+function renderRoomList() {
+  if (!rooms.length) {
+    $('roomList').innerHTML =
+      '<div class="empty">No VIP Rooms found. Create your first room.</div>';
+    return;
+  }
+
+  $('roomList').innerHTML = rooms.map(room => `
+    <div class="room-option ${selectedRoom?.room_id === room.room_id ? 'selected' : ''}"
+         onclick="selectRoom('${room.room_id}')">
+      ${roomAvatar(room)}
+      <div class="room-info">
+        <strong>${statusBadge(room)}${escapeHTML(room.room_name)}</strong>
+        <small>${Number(room.subscriber_count || 0)} subscribers</small>
+      </div>
+      <span style="color:var(--muted)">›</span>
+    </div>
+  `).join('');
+}
+
+async function selectRoom(roomId) {
+  selectedRoom = rooms.find(r => r.room_id === roomId);
+  if (!selectedRoom) return;
+
+  $('management').classList.remove('hidden');
+  renderRoomList();
+
+  $('roomHeading').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px">
+      ${roomAvatar(selectedRoom)}
+      <div>
+        <h2 style="margin:0">
+          ${statusBadge(selectedRoom)}${escapeHTML(selectedRoom.room_name)}
+        </h2>
+        <small style="color:var(--muted)">
+          ₦${Number(selectedRoom.subscription_price_ngn || 0).toLocaleString()} subscription
+        </small>
+      </div>
+    </div>
+  `;
+
+  $('subscriberCount').textContent = selectedRoom.subscriber_count || 0;
+  $('publishedCount').textContent = selectedRoom.published_code_count || 0;
+  $('scheduledCount').textContent = selectedRoom.scheduled_code_count || 0;
+
+  $('publicRoomLink').href =
+    'vip-room.html?slug=' + encodeURIComponent(selectedRoom.room_slug);
+
+  notify('Managing ' + selectedRoom.room_name);
+
+  await Promise.all([
+    loadScheduledCodes(),
+    loadSubscribers()
+  ]);
+}
+
+async function editRoom() {
+  if (!selectedRoom) return;
+
+  const room = selectedRoom;
+
+  const name = prompt('Room name:', room.room_name);
+  if (name === null) return;
+
+  const description = prompt('Room description:', room.description || '');
+  if (description === null) return;
+
+  const price = prompt('Subscription price in Naira:', room.subscription_price_ngn);
+  if (price === null) return;
+
+  const logo = prompt('Room logo image URL (leave blank to keep current):', room.logo_url || '');
+  if (logo === null) return;
+
+  const whatsapp = prompt('WhatsApp link (optional):', '');
+  if (whatsapp === null) return;
+
+  const telegram = prompt('Telegram link (optional):', '');
+  if (telegram === null) return;
+
+  const {error} = await db.rpc('codefc_update_vip_room', {
+    p_room_id: room.room_id,
+    p_room_name: name,
+    p_description: description,
+    p_subscription_price_ngn: Number(price),
+    p_logo_url: logo || room.logo_url || null,
+    p_whatsapp_link: whatsapp || null,
+    p_telegram_link: telegram || null
+  });
+
+  if (error) {
+    notify('Room update failed: ' + error.message, true);
+    return;
+  }
+
+  notify('Room profile updated successfully.');
+  await loadRooms();
+}
+
+function toISO(value) {
+  return new Date(value).toISOString();
+}
+
+$('codeForm').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  if (!selectedRoom) return;
+
+  if (selectedRoom.room_status !== 'active') {
+    notify('This room is not active. Code scheduling is unavailable.', true);
+    return;
+  }
+
+  const matchStart = $('matchStart').value;
+  const releaseAt = $('releaseAt').value;
+  const expiresAt = $('expiresAt').value;
+
+  if (!matchStart || !releaseAt || !expiresAt) {
+    notify('Please complete all date and time fields.', true);
+    return;
+  }
+
+  if (new Date(releaseAt) >= new Date(expiresAt)) {
+    notify('Release time must be earlier than expiry time.', true);
+    return;
+  }
+
+  if (new Date(expiresAt) <= new Date(matchStart)) {
+    notify('Expiry must be later than match start.', true);
+    return;
+  }
+
+  if (new Date(expiresAt) <= new Date()) {
+    notify('Expiry must be in the future.', true);
+    return;
+  }
+
+  const button = $('scheduleButton');
+  button.disabled = true;
+  button.textContent = 'Scheduling...';
+
+  const {data, error} = await db.rpc('codefc_schedule_vip_room_code', {
+    p_room_id: selectedRoom.room_id,
+    p_platform: $('platform').value,
+    p_match_title: $('matchTitle').value.trim(),
+    p_competition: $('competition').value.trim(),
+    p_odds: Number($('odds').value),
+    p_booking_code: $('bookingCode').value.trim(),
+    p_match_starts_at: toISO(matchStart),
+    p_release_at: toISO(releaseAt),
+    p_expires_at: toISO(expiresAt)
+  });
+
+  button.disabled = false;
+  button.textContent = 'Schedule VIP Code';
+
+  if (error) {
+    notify('Could not schedule code: ' + error.message, true);
+    return;
+  }
+
+  $('codeForm').reset();
+  notify('VIP code successfully scheduled. Code ID: ' + data);
+  await loadScheduledCodes();
+  await loadRooms();
+}
+
+);
+
+async function loadScheduledCodes() {
+  if (!selectedRoom) return;
+
+  const {data, error} = await db
+    .from('codefc_vip_room_codes')
+    .select('id, platform, match_title, competition, odds, booking_code, match_starts_at, release_at, expires_at, status')
+    .eq('room_id', selectedRoom.room_id)
+    .eq('status', 'scheduled')
+    .order('release_at', {ascending:true});
+
+  if (error) {
+    $('scheduledCodes').innerHTML =
+      '<div class="empty">Could not load scheduled codes: ' +
+      escapeHTML(error.message) + '</div>';
+    return;
+  }
+
+  if (!data?.length) {
+    $('scheduledCodes').innerHTML =
+      '<div class="empty">No scheduled codes yet.</div>';
+    return;
+  }
+
+  $('scheduledCodes').innerHTML = data.map(code => `
+    <div class="item">
+      <strong>${escapeHTML(code.match_title)}</strong>
+      <p>${escapeHTML(code.competition)} · ${escapeHTML(code.platform)}</p>
+      <small>Odds: ${escapeHTML(code.odds)}</small><br>
+      <small>Release: ${new Date(code.release_at).toLocaleString()}</small><br>
+      <small>Expires: ${new Date(code.expires_at).toLocaleString()}</small>
+      <div class="actions">
+        <button class="danger" onclick="cancelCode('${code.id}')">
+          Cancel Scheduled Code
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function cancelCode(codeId) {
+  if (!confirm('Cancel this scheduled VIP code?')) return;
+
+  const {data, error} = await db.rpc(
+    'codefc_cancel_scheduled_vip_room_code',
+    {p_code_id: codeId}
+  );
+
+  if (error || data !== true) {
+    notify('Could not cancel code: ' + (error?.message || 'Operation unsuccessful'), true);
+    return;
+  }
+
+  notify('Scheduled code cancelled.');
+  await loadScheduledCodes();
+  await loadRooms();
+}
+
+async function loadSubscribers() {
+  if (!selectedRoom) return;
+
+  const {data, error} = await db
+    .from('codefc_vip_room_subscriptions')
+    .select('id, subscriber_name, subscriber_email, subscriber_phone, amount_ngn, status, paystack_reference, paid_at, starts_at, ends_at, created_at')
+    .eq('room_id', selectedRoom.room_id)
+    .order('created_at', {ascending:false});
+
+  if (error) {
+    $('subscribers').innerHTML =
+      '<div class="empty">Could not load subscribers: ' +
+      escapeHTML(error.message) + '</div>';
+    return;
+  }
+
+  if (!data?.length) {
+    $('subscribers').innerHTML =
+      '<div class="empty">No subscribers yet.</div>';
+    return;
+  }
+
+  $('subscribers').innerHTML = data.map(person => `
+    <div class="item">
+      <strong>${escapeHTML(person.subscriber_name || 'Subscriber')}</strong>
+      <p>${escapeHTML(person.subscriber_email || 'No email supplied')}</p>
+      <small>Phone: ${escapeHTML(person.subscriber_phone || 'Not supplied')}</small><br>
+      <small>Status: ${escapeHTML(person.status)}</small><br>
+      <small>Amount: ₦${Number(person.amount_ngn || 0).toLocaleString()}</small><br>
+      <small>Payment reference: ${escapeHTML(person.paystack_reference || 'Not available')}</small><br>
+      <small>Payment date: ${person.paid_at ? new Date(person.paid_at).toLocaleString() : 'Not paid/recorded'}</small><br>
+      <small>Started: ${person.starts_at ? new Date(person.starts_at).toLocaleDateString() : 'Not started'}</small><br>
+      <small>Expires: ${person.ends_at ? new Date(person.ends_at).toLocaleDateString() : 'Not set'}</small>
+
+      ${person.subscriber_email ? `
+        <div class="actions">
+          <a class="btn secondary"
+             href="mailto:${encodeURIComponent(person.subscriber_email)}">
+             Contact Subscriber
+          </a>
+        </div>` : ''}
+    </div>
+  `).join('');
+}
+
+initialise();
+</script>
+</body>
+</html>
