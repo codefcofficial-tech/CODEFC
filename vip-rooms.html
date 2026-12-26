@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,142 +7,401 @@
   <meta name="theme-color" content="#080B08">
   <title>VIP Rooms — CODEFC</title>
   <link rel="stylesheet" href="style.css">
+
   <style>
-    .rooms-page { max-width: 1100px; margin: 0 auto; padding: 28px 18px 60px; }
-    .rooms-top { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:34px; }
-    .rooms-top .logo { font-size:25px; font-weight:800; color:#fff; text-decoration:none; }
-    .rooms-top .logo span { color:#39ff14; }
-    .rooms-top nav { display:flex; gap:16px; flex-wrap:wrap; }
-    .rooms-top nav a { color:#c8d0c8; text-decoration:none; font-size:14px; }
-    .rooms-hero { padding:35px 24px; border:1px solid #263126; border-radius:18px; background:linear-gradient(135deg,#111a11,#0b100b); margin-bottom:28px; }
-    .rooms-hero h1 { font-size:clamp(28px,5vw,42px); margin:0 0 12px; }
-    .rooms-hero p { color:#a5afa5; line-height:1.65; max-width:650px; margin:0 0 22px; }
-    .room-actions { display:flex; gap:12px; flex-wrap:wrap; }
-    .room-btn { display:inline-block; padding:12px 17px; border-radius:9px; background:#39ff14; color:#080B08; font-weight:800; text-decoration:none; border:0; cursor:pointer; }
-    .room-btn.secondary { background:transparent; color:#39ff14; border:1px solid #39ff14; }
-    .rooms-tools { display:flex; gap:12px; margin:22px 0; }
-    .rooms-tools input { width:100%; padding:13px 15px; border-radius:9px; border:1px solid #303b30; background:#101510; color:#fff; box-sizing:border-box; }
-    .rooms-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(245px,1fr)); gap:17px; }
-    .room-card { background:#101510; border:1px solid #263126; border-radius:15px; padding:19px; min-width:0; }
-    .room-heading { display:flex; align-items:center; gap:13px; margin-bottom:13px; }
-    .room-logo { width:52px; height:52px; flex:0 0 52px; border-radius:12px; display:grid; place-items:center; overflow:hidden; background:#1c291c; color:#39ff14; font-weight:900; font-size:20px; }
-    .room-logo img { width:100%; height:100%; object-fit:cover; }
-    .room-card h3 { margin:0; font-size:18px; overflow-wrap:anywhere; }
-    .room-card p { color:#a5afa5; font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
-    .room-price { color:#39ff14; font-weight:800; margin:15px 0; }
-    .room-meta { color:#7f8b7f; font-size:12px; margin:12px 0; }
-    .room-card .room-btn { width:100%; text-align:center; box-sizing:border-box; }
-    .rooms-message { color:#a5afa5; padding:24px 5px; line-height:1.6; }
-    .rooms-error { color:#ff9b9b; }
-    .rooms-footer { margin-top:38px; padding-top:20px; border-top:1px solid #263126; color:#7f8b7f; font-size:13px; text-align:center; }
-    @media(max-width:520px) { .rooms-page { padding:20px 14px 45px; } .rooms-hero { padding:27px 18px; } .rooms-top { align-items:flex-start; } }
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #080B08;
+      color: #f4f7f4;
+    }
+
+    .rooms-page {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 22px 16px 50px;
+    }
+
+    .rooms-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .rooms-logo {
+      color: #fff;
+      text-decoration: none;
+      font-size: 24px;
+      font-weight: 900;
+    }
+
+    .rooms-logo span {
+      color: #39FF14;
+    }
+
+    .account-link {
+      color: #c8d0c8;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .rooms-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .rooms-heading h1 {
+      margin: 0;
+      font-size: 27px;
+    }
+
+    .create-btn {
+      display: inline-block;
+      padding: 10px 13px;
+      border-radius: 8px;
+      background: #39FF14;
+      color: #080B08;
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .search-area {
+      margin-bottom: 15px;
+    }
+
+    .search-area input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 9px;
+      border: 1px solid #303b30;
+      background: #101510;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .search-area input:focus {
+      border-color: #39FF14;
+    }
+
+    .rooms-list {
+      border-top: 1px solid #263126;
+    }
+
+    .room-row {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-height: 78px;
+      padding: 12px 2px;
+      border-bottom: 1px solid #263126;
+    }
+
+    .room-avatar {
+      width: 50px;
+      height: 50px;
+      flex: 0 0 50px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: #1c291c;
+      color: #39FF14;
+      font-size: 19px;
+      font-weight: 900;
+    }
+
+    .room-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .room-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .room-info h2 {
+      margin: 0 0 5px;
+      font-size: 15px;
+      font-weight: 750;
+      overflow-wrap: anywhere;
+    }
+
+    .room-count {
+      color: #9ba69b;
+      font-size: 12px;
+    }
+
+    .subscribe-btn {
+      display: inline-block;
+      padding: 8px 13px;
+      border: 1px solid #39FF14;
+      border-radius: 20px;
+      color: #39FF14;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .subscribe-btn:active {
+      background: #39FF14;
+      color: #080B08;
+    }
+
+    .rooms-message {
+      color: #a5afa5;
+      padding: 22px 3px;
+      font-size: 14px;
+    }
+
+    .rooms-error {
+      color: #ff9b9b;
+    }
+
+    @media (max-width: 420px) {
+      .rooms-page {
+        padding: 18px 13px 40px;
+      }
+
+      .rooms-heading h1 {
+        font-size: 23px;
+      }
+
+      .create-btn {
+        padding: 9px 10px;
+        font-size: 12px;
+      }
+
+      .room-avatar {
+        width: 46px;
+        height: 46px;
+        flex-basis: 46px;
+      }
+
+      .room-row {
+        gap: 10px;
+      }
+    }
   </style>
 </head>
+
 <body>
+
   <main class="rooms-page">
+
     <header class="rooms-top">
-      <a href="index.html" class="logo">CODE<span>FC</span>.</a>
-      <nav>
-        <a href="index.html">Home</a>
-        <a href="dashboard.html">My Account</a>
-      </nav>
+      <a href="index.html" class="rooms-logo">
+        CODE<span>FC</span>.
+      </a>
+
+      <a href="dashboard.html" class="account-link">
+        My Account
+      </a>
     </header>
 
-    <section class="rooms-hero">
-      <h1>Discover VIP Rooms</h1>
-      <p>Explore independent sports-code communities created by room owners. Each room sets its own subscription price and shares its own updates with members.</p>
-      <div class="room-actions">
-        <a class="room-btn" href="create-vip-room.html">Create VIP Room</a>
-        <a class="room-btn secondary" href="index.html">Back to CODEFC</a>
-      </div>
-    </section>
+    <div class="rooms-heading">
+      <h1>VIP Rooms</h1>
 
-    <div class="rooms-tools">
-      <input id="roomSearch" type="search" placeholder="Search VIP rooms..." aria-label="Search VIP rooms">
+      <a class="create-btn" href="create-vip-room.html">
+        + Create Room
+      </a>
     </div>
 
-    <section id="roomsGrid" class="rooms-grid" aria-live="polite">
-      <p class="rooms-message">Loading available VIP Rooms...</p>
+    <div class="search-area">
+      <input
+        id="roomSearch"
+        type="search"
+        placeholder="Search VIP Rooms..."
+        aria-label="Search VIP Rooms"
+      >
+    </div>
+
+    <section
+      id="roomsList"
+      class="rooms-list"
+      aria-live="polite"
+    >
+      <p class="rooms-message">Loading VIP Rooms...</p>
     </section>
 
-    <footer class="rooms-footer">VIP Rooms are independent communities. CODEFC platform VIP membership is separate.</footer>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
+
   <script>
     const db = window.CODEFC_DB;
-    const grid = document.getElementById("roomsGrid");
+
+    const roomsList = document.getElementById("roomsList");
     const searchInput = document.getElementById("roomSearch");
+
     let allRooms = [];
+    let subscriberCounts = {};
 
-    function escapeHTML(value) {
-      return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
-      })[char]);
-    }
+    function showMessage(message, error = false) {
+      roomsList.innerHTML = "";
 
-    function formatPrice(value) {
-      const amount = Number(value || 0);
-      return amount === 0 ? "Free room" : "₦" + amount.toLocaleString("en-NG") + " / subscription";
-    }
+      const p = document.createElement("p");
+      p.className = error
+        ? "rooms-message rooms-error"
+        : "rooms-message";
 
-    function roomCard(room) {
-      const name = escapeHTML(room.room_name || "VIP Room");
-      const description = escapeHTML(room.description || "A CODEFC VIP Room.");
-      const logo = room.logo_url
-        ? `<img src="${escapeHTML(room.logo_url)}" alt="${name} logo" loading="lazy" onerror="this.parentElement.textContent='${escapeHTML((room.room_name || "V").trim().charAt(0).toUpperCase())}'">`
-        : escapeHTML((room.room_name || "V").trim().charAt(0).toUpperCase());
-      const created = room.created_at
-        ? new Date(room.created_at).toLocaleDateString("en-NG", { month:"short", year:"numeric" })
-        : "";
-      return `
-        <article class="room-card">
-          <div class="room-heading">
-            <div class="room-logo">${logo}</div>
-            <div><h3>${name}</h3><div class="room-meta">CODEFC VIP Room${created ? " · Since " + escapeHTML(created) : ""}</div></div>
-          </div>
-          <p>${description}</p>
-          <div class="room-price">${formatPrice(room.subscription_price_ngn)}</div>
-          <button class="room-btn secondary" type="button" disabled title="Room subscriptions will be enabled after payment setup">Subscription coming soon</button>
-        </article>`;
+      p.textContent = message;
+      roomsList.appendChild(p);
     }
 
     function renderRooms() {
-      const term = searchInput.value.trim().toLowerCase();
+      const search = searchInput.value
+        .trim()
+        .toLowerCase();
+
       const filtered = allRooms.filter(room =>
-        String(room.room_name || "").toLowerCase().includes(term) ||
-        String(room.description || "").toLowerCase().includes(term)
+        String(room.room_name || "")
+          .toLowerCase()
+          .includes(search)
       );
-      if (!filtered.length) {
-        grid.innerHTML = `<p class="rooms-message">${term ? "No rooms match your search." : "There are no active VIP Rooms yet. Be the first to create one."}</p>`;
+
+      roomsList.innerHTML = "";
+
+      if (filtered.length === 0) {
+        showMessage(
+          search
+            ? "No VIP Rooms match your search."
+            : "There are no active VIP Rooms yet."
+        );
         return;
       }
-      grid.innerHTML = filtered.map(roomCard).join("");
+
+      filtered.forEach(room => {
+        const row = document.createElement("article");
+        row.className = "room-row";
+
+        const avatar = document.createElement("div");
+        avatar.className = "room-avatar";
+
+        const initial = String(room.room_name || "V")
+          .trim()
+          .charAt(0)
+          .toUpperCase();
+
+        if (room.logo_url) {
+          const img = document.createElement("img");
+          img.src = room.logo_url;
+          img.alt = "";
+          img.loading = "lazy";
+
+          img.onerror = () => {
+            avatar.textContent = initial;
+          };
+
+          avatar.appendChild(img);
+        } else {
+          avatar.textContent = initial;
+        }
+
+        const info = document.createElement("div");
+        info.className = "room-info";
+
+        const name = document.createElement("h2");
+        name.textContent = room.room_name || "VIP Room";
+
+        const count = document.createElement("div");
+        count.className = "room-count";
+
+        const total = subscriberCounts[room.id];
+
+        count.textContent =
+          Number.isFinite(total)
+            ? `${total.toLocaleString("en-NG")} subscribers`
+            : "VIP Room";
+
+        info.appendChild(name);
+        info.appendChild(count);
+
+        const subscribe = document.createElement("a");
+        subscribe.className = "subscribe-btn";
+        subscribe.textContent = "Subscribe";
+
+        subscribe.href =
+          "vip-room.html?slug=" +
+          encodeURIComponent(room.room_slug || "");
+
+        row.appendChild(avatar);
+        row.appendChild(info);
+        row.appendChild(subscribe);
+
+        roomsList.appendChild(row);
+      });
     }
 
     async function loadRooms() {
       if (!db) {
-        grid.innerHTML = '<p class="rooms-message rooms-error">Could not connect to CODEFC. Please refresh the page.</p>';
+        showMessage(
+          "Could not connect to CODEFC. Please refresh.",
+          true
+        );
         return;
       }
+
       const { data, error } = await db
         .from("codefc_vip_rooms")
-        .select("id, room_name, room_slug, description, logo_url, subscription_price_ngn, created_at")
+        .select(
+          "id, room_name, room_slug, logo_url, created_at"
+        )
         .eq("status", "active")
-        .order("created_at", { ascending:false });
+        .order("created_at", {
+          ascending: false
+        });
 
       if (error) {
-        console.error("VIP Rooms loading error:", error);
-        grid.innerHTML = '<p class="rooms-message rooms-error">VIP Rooms could not load right now. Please refresh and try again.</p>';
+        console.error(error);
+
+        showMessage(
+          "VIP Rooms could not load. Please try again.",
+          true
+        );
         return;
       }
+
       allRooms = data || [];
+
+      // Load public aggregate subscriber counts.
+      const countResult = await db.rpc(
+        "codefc_vip_room_subscriber_counts"
+      );
+
+      if (!countResult.error &&
+          Array.isArray(countResult.data)) {
+
+        countResult.data.forEach(item => {
+          subscriberCounts[item.room_id] =
+            Number(item.subscriber_count);
+        });
+      }
+
       renderRooms();
     }
 
-    searchInput.addEventListener("input", renderRooms);
+    searchInput.addEventListener(
+      "input",
+      renderRooms
+    );
+
     loadRooms();
   </script>
+
 </body>
 </html>
