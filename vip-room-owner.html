@@ -139,6 +139,38 @@ label{font-size:12px;color:#bdc6bd}
   flex-direction:column;
   gap:12px;
 }
+  .edit-room-modal{
+  position:fixed;
+  inset:0;
+  z-index:10000;
+  background:rgba(0,0,0,.88);
+  padding:15px;
+  overflow-y:auto;
+}
+.edit-room-modal .panel{
+  max-width:600px;
+  margin:20px auto;
+}
+.room-preview{
+  width:110px;
+  height:110px;
+  border-radius:50%;
+  object-fit:cover;
+  border:2px solid var(--green);
+  background:#202920;
+  display:block;
+  margin:12px auto;
+}
+.upload-label{
+  display:block;
+  text-align:center;
+  padding:12px;
+  border:1px dashed var(--green);
+  border-radius:8px;
+  color:var(--green);
+  cursor:pointer;
+  margin-bottom:15px;
+}
 </style>
 </head>
 
@@ -166,7 +198,74 @@ label{font-size:12px;color:#bdc6bd}
     <a class="btn" href="create-vip-room.html">+ Create VIP Room</a>
   </div>
 </section>
+<div id="editRoomModal" class="edit-room-modal hidden">
+  <section class="panel">
+    <h2>Edit VIP Room Profile</h2>
+    <p>Update your room information and profile picture.</p>
 
+    <form id="editRoomForm">
+
+      <img id="roomImagePreview"
+           class="room-preview"
+           src=""
+           alt="Room profile picture">
+
+      <label class="upload-label" for="roomLogoFile">
+        📷 Choose or Replace Profile Picture
+      </label>
+
+      <input
+        type="file"
+        id="roomLogoFile"
+        accept="image/jpeg,image/png,image/webp"
+        style="display:none"
+      >
+
+      <p id="imageUploadInfo" class="empty">
+        JPG, PNG or WEBP. Maximum size: 3 MB.
+      </p>
+
+      <label>Room Name</label>
+      <input id="editRoomName" minlength="3" maxlength="60" required>
+
+      <label>Room Description</label>
+      <textarea id="editRoomDescription"
+                minlength="10"
+                maxlength="500"
+                required></textarea>
+
+      <label>Subscription Price (₦)</label>
+      <input id="editRoomPrice"
+             type="number"
+             min="0"
+             max="1000000"
+             step="1"
+             required>
+
+      <label>WhatsApp Group Link (optional)</label>
+      <input id="editRoomWhatsapp"
+             type="url"
+             placeholder="https://chat.whatsapp.com/...">
+
+      <label>Telegram Group Link (optional)</label>
+      <input id="editRoomTelegram"
+             type="url"
+             placeholder="https://t.me/...">
+
+      <button id="saveRoomButton" type="submit" style="width:100%">
+        Save Changes
+      </button>
+
+      <button type="button"
+              class="secondary"
+              onclick="closeEditRoom()"
+              style="width:100%;margin-top:10px">
+        Cancel
+      </button>
+
+    </form>
+  </section>
+</div>
 <div id="management" class="hidden">
 
   <section class="panel">
@@ -450,47 +549,185 @@ async function selectRoom(roomId) {
   ]);
 }
 
-async function editRoom() {
+function editRoom() {
   if (!selectedRoom) return;
 
   const room = selectedRoom;
 
-  const name = prompt('Room name:', room.room_name);
-  if (name === null) return;
+  $('editRoomName').value = room.room_name || '';
+  $('editRoomDescription').value = room.description || '';
+  $('editRoomPrice').value = room.subscription_price_ngn || 0;
+  $('roomImagePreview').src = room.logo_url || '';
+  $('roomLogoFile').value = '';
+  $('imageUploadInfo').textContent =
+    'JPG, PNG or WEBP. Maximum size: 3 MB.';
 
-  const description = prompt('Room description:', room.description || '');
-  if (description === null) return;
+  $('editRoomWhatsapp').value = '';
+  $('editRoomTelegram').value = '';
 
-  const price = prompt('Subscription price in Naira:', room.subscription_price_ngn);
-  if (price === null) return;
+  $('editRoomModal').classList.remove('hidden');
 
-  const logo = prompt('Room logo image URL (leave blank to keep current):', room.logo_url || '');
-  if (logo === null) return;
+  loadRoomLinks(room.room_id);
+}
 
-  const whatsapp = prompt('WhatsApp link (optional):', '');
-  if (whatsapp === null) return;
-
-  const telegram = prompt('Telegram link (optional):', '');
-  if (telegram === null) return;
-
-  const {error} = await db.rpc('codefc_update_vip_room', {
-    p_room_id: room.room_id,
-    p_room_name: name,
-    p_description: description,
-    p_subscription_price_ngn: Number(price),
-    p_logo_url: logo || room.logo_url || null,
-    p_whatsapp_link: whatsapp || null,
-    p_telegram_link: telegram || null
-  });
+async function loadRoomLinks(roomId) {
+  const {data, error} = await db
+    .from('codefc_vip_rooms')
+    .select('whatsapp_link, telegram_link')
+    .eq('id', roomId)
+    .maybeSingle();
 
   if (error) {
-    notify('Room update failed: ' + error.message, true);
+    notify('Could not load room links: ' + error.message, true);
     return;
   }
 
-  notify('Room profile updated successfully.');
-  await loadRooms();
+  if (data) {
+    $('editRoomWhatsapp').value = data.whatsapp_link || '';
+    $('editRoomTelegram').value = data.telegram_link || '';
+  }
 }
+
+function closeEditRoom() {
+  $('editRoomModal').classList.add('hidden');
+  $('editRoomForm').reset();
+  $('roomLogoFile').value = '';
+}
+
+let roomImageObjectURL = null;
+
+$('roomLogoFile').addEventListener('change', event => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const allowedTypes = [
+    'image/jpeg',
+    'image/png',
+    'image/webp'
+  ];
+
+  if (!allowedTypes.includes(file.type)) {
+    notify('Choose a JPG, PNG or WEBP image.', true);
+    event.target.value = '';
+    return;
+  }
+
+  if (file.size > 3 * 1024 * 1024) {
+    notify('Image must not exceed 3 MB.', true);
+    event.target.value = '';
+    return;
+  }
+
+  if (roomImageObjectURL) {
+    URL.revokeObjectURL(roomImageObjectURL);
+  }
+
+  roomImageObjectURL = URL.createObjectURL(file);
+  $('roomImagePreview').src = roomImageObjectURL;
+
+  $('imageUploadInfo').textContent =
+    'Selected: ' + file.name;
+});
+
+$('editRoomForm').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  if (!selectedRoom) return;
+
+  const room = selectedRoom;
+  const button = $('saveRoomButton');
+  const file = $('roomLogoFile').files[0];
+
+  const name = $('editRoomName').value.trim();
+  const description = $('editRoomDescription').value.trim();
+  const price = Number($('editRoomPrice').value);
+  const whatsapp = $('editRoomWhatsapp').value.trim();
+  const telegram = $('editRoomTelegram').value.trim();
+
+  if (name.length < 3 || name.length > 60) {
+    notify('Room name must contain 3–60 characters.', true);
+    return;
+  }
+
+  if (description.length < 10 || description.length > 500) {
+    notify('Description must contain 10–500 characters.', true);
+    return;
+  }
+
+  if (!Number.isFinite(price) || price < 0 || price > 1000000) {
+    notify('Enter a valid subscription price.', true);
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'Saving...';
+
+  try {
+    let logoURL = room.logo_url || null;
+
+    if (file) {
+      notify('Uploading room profile picture...');
+
+      const extension = file.type === 'image/png'
+        ? 'png'
+        : file.type === 'image/webp'
+          ? 'webp'
+          : 'jpg';
+
+      const filePath =
+        room.room_id + '/' + Date.now() + '-' +
+        Math.random().toString(36).slice(2) + '.' + extension;
+
+      const {error: uploadError} = await db.storage
+        .from('vip-room-logos')
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false,
+          contentType: file.type
+        });
+
+      if (uploadError) {
+        throw new Error('Image upload failed: ' + uploadError.message);
+      }
+
+      const {data: publicData} = db.storage
+        .from('vip-room-logos')
+        .getPublicUrl(filePath);
+
+      logoURL = publicData.publicUrl;
+    }
+
+    notify('Saving room profile...');
+
+    const {error} = await db.rpc('codefc_update_vip_room', {
+      p_room_id: room.room_id,
+      p_room_name: name,
+      p_description: description,
+      p_subscription_price_ngn: price,
+      p_logo_url: logoURL,
+      p_whatsapp_link: whatsapp || null,
+      p_telegram_link: telegram || null
+    });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    closeEditRoom();
+
+    notify('Room profile updated successfully.');
+
+    await loadRooms();
+    await selectRoom(room.room_id);
+
+  } catch (error) {
+    notify('Could not save room profile: ' + error.message, true);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Save Changes';
+  }
+});
 
 function toISO(value) {
   return new Date(value).toISOString();
